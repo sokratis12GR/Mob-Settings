@@ -10,6 +10,8 @@ public final class MSConfig {
     public static final ModConfigSpec SPEC;
     // Defaults to the oldest version: a file from before this key existed gets the default filled in when it loads.
     private static final ModConfigSpec.IntValue CONFIG_VERSION;
+    // The Minecraft data version that last wrote this file; missing means 1.21.1, the oldest supported branch.
+    private static final ModConfigSpec.IntValue DATA_VERSION;
     public static final ModConfigSpec.BooleanValue DROP_ONLY_ON_PLAYER_KILL;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> EXTRA_DROPS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ADD_SPAWNS;
@@ -22,6 +24,7 @@ public final class MSConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> EXPERIENCE_MODIFIERS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> DESPAWN_RANGES;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> LIGHT_SPAWN_RESTRICTIONS;
+    public static final ModConfigSpec.BooleanValue EXPERIMENTAL_INSPECT_SCREEN;
 
     private MSConfig() {}
 
@@ -40,6 +43,8 @@ public final class MSConfig {
                 "In attributeOverrides, experienceModifiers and despawnRanges only the narrowest line applies to a mob:",
                 "its own ID, then a tag, then modid:*, then *. The other lists apply every line that matches.")
                 .defineInRange("configVersion", 1, 1, Integer.MAX_VALUE);
+        DATA_VERSION = b.comment("The Minecraft version this file was last upgraded for, so renamed vanilla IDs can be fixed. Don't edit this.")
+                .defineInRange("dataVersion", DataUpgrade.OLDEST, 0, Integer.MAX_VALUE);
         REMOVE_DROPS = b.comment(
                 "Remove drops from a mob when it dies: entity_id|item_id|[chance]|[dimension_id].",
                 "Runs before extraDrops, so extra drops are never removed. For example, \"*|*\" plus a few",
@@ -134,7 +139,7 @@ public final class MSConfig {
                 "These groups are placed by this mod rather than vanilla, which stops at about 4 and rarely gets past 20.",
                 "Each group is placed at once, and the mob cap is only checked before it, so a big group goes past",
                 "the cap and can cause a short lag spike. Groups placed while chunks generate stay inside one chunk.")
-                .defineInRange("maxGroupPlacement", 256, 1, 1000);
+                .defineInRange("maxGroupPlacement", 64, 1, 128);
         ATTRIBUTE_OVERRIDES = b.comment(
                 "Override a base attribute value when an entity joins the world: entity_id|[dimension_id]|attribute_id|value.",
                 "Only applies if the entity already supports the given attribute; values are clamped to the attribute's range.",
@@ -222,17 +227,40 @@ public final class MSConfig {
                 "Example: minecraft:zombie|?|7",
                 "Example: minecraft:zombie|0|7|minecraft:overworld|#minecraft:is_forest")
                 .defineListAllowEmpty("lightSpawnRestrictions", List.of(), () -> "", o -> o instanceof String);
+        EXPERIMENTAL_INSPECT_SCREEN = b.comment(
+                "EXPERIMENTAL: /mobsettings inspect opens a screen instead of printing to chat: the mob in 3D with its gear,",
+                "where it spawns, what it drops (removed drops marked), and every rule that covers it. Gear can be copied as an",
+                "addSpawns line, saved to this file or applied to the live mob. Operators only. May change or break between versions.")
+                .define("experimentalInspectScreen", false);
         SPEC = b.build();
     }
 
     /** Rewrites lines from older versions once, so shorthand written afterwards is left as typed. */
     static void upgrade(ModConfigEvent event) {
-        if (event.getConfig().getSpec() != SPEC || CONFIG_VERSION.get() >= CURRENT_VERSION) return;
-        // Dimensions became a field after the entity in version 2.
-        upgrade(ADD_SPAWNS, SpawnLines::upgradeAdd);
-        upgrade(REMOVE_SPAWNS, SpawnLines::upgradeRemove);
-        upgrade(ATTRIBUTE_OVERRIDES, SpawnLines::upgradeAttribute);
-        CONFIG_VERSION.set(CURRENT_VERSION);
+        if (event.getConfig().getSpec() != SPEC) return;
+        boolean format = CONFIG_VERSION.get() < CURRENT_VERSION;
+        boolean data = DATA_VERSION.get() < DataUpgrade.current();
+        if (!format && !data) return;
+        if (format) {
+            // Dimensions became a field after the entity in version 2.
+            upgrade(ADD_SPAWNS, SpawnLines::upgradeAdd);
+            upgrade(REMOVE_SPAWNS, SpawnLines::upgradeRemove);
+            upgrade(ATTRIBUTE_OVERRIDES, SpawnLines::upgradeAttribute);
+            CONFIG_VERSION.set(CURRENT_VERSION);
+        }
+        if (data) {
+            // Vanilla IDs and item data renamed between Minecraft versions, e.g. after copying a 1.21.1 config over.
+            DataUpgrade fixer = new DataUpgrade(DATA_VERSION.get());
+            upgrade(REMOVE_DROPS, fixer::dropLine);
+            upgrade(EXTRA_DROPS, fixer::dropLine);
+            upgrade(ADD_SPAWNS, line -> fixer.entityLine(line, true));
+            upgrade(ATTRIBUTE_OVERRIDES, fixer::attributeLine);
+            for (var list : List.of(REMOVE_SPAWNS, GROUP_SIZES, DAMAGE_MODIFIERS,
+                    EXPERIENCE_MODIFIERS, DESPAWN_RANGES, LIGHT_SPAWN_RESTRICTIONS)) {
+                upgrade(list, line -> fixer.entityLine(line, false));
+            }
+            DATA_VERSION.set(DataUpgrade.current());
+        }
         SPEC.save();
     }
 

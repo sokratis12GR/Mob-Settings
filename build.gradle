@@ -67,9 +67,18 @@ neoForge {
 
 repositories {
     mavenCentral()
+
+    maven {
+        url = 'https://www.cursemaven.com'
+        content {
+            includeGroup 'curse.maven'
+        }
+    }
 }
 
-// Mob Settings is pure Java and does not require GeckoLib or TheDragonLib.
+dependencies {
+    implementation "curse.maven:thedragonlib-248055:9950607"
+}
 
 tasks.named('processResources', ProcessResources).configure {
     def replaceProperties = [
@@ -108,7 +117,6 @@ publishing {
     }
 }
 
-
 def releaseName = "${mod_name} ${mod_version} for NeoForge ${minecraft_version}"
 
 def changelogFile = file('src/main/resources/changelog.md')
@@ -133,6 +141,10 @@ modrinth {
     loaders = ['neoforge']
 
     changelog = changelogText
+
+    dependencies {
+        required.project 'thedragonlib'
+    }
 }
 
 tasks.register('publishModrinth') {
@@ -161,6 +173,7 @@ tasks.register('publishCurseForge', net.darkhax.curseforgegradle.TaskPublishCurs
 
         mainFile.addGameVersion(minecraft_version.toString())
         mainFile.addEnvironment('Client', 'Server')
+        mainFile.addRequirement('thedragonlib')
     }
 }
 
