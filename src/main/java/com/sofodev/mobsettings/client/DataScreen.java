@@ -417,8 +417,9 @@ abstract class DataScreen extends Screen {
     // ---- Rendering ----
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
         renderBreadcrumbs(graphics, mouseX, mouseY);
         graphics.text(font, Component.translatable(activePicker != null ? "mobsettings.ui.data.matches" : "mobsettings.ui.pickHint"),
                 width * 2 / 3 + 6, TOP, 0xFFA0A0A0);
@@ -474,7 +475,7 @@ abstract class DataScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
             graphics.fill(getX(), getY(), getX() + 20, getY() + 20, 0x40000000);
             ItemStack stack = stack();
             if (!stack.isEmpty()) graphics.item(stack, getX() + 2, getY() + 2);
@@ -523,7 +524,8 @@ abstract class DataScreen extends Screen {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+                int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
                 int y = getContentY() + (getContentHeight() - 20) / 2;
                 int x = getContentX() + LABEL_WIDTH;
                 int room = getContentRight() - x - fixedWidth - GAP * (widgets.size() - 1);
@@ -532,7 +534,7 @@ abstract class DataScreen extends Screen {
                 for (AbstractWidget widget : widgets) {
                     if (flexible.contains(widget)) widget.setWidth(Math.max(10, room / flexible.size()));
                     widget.setPosition(x, y);
-                    widget.extractRenderState(graphics, mouseX, mouseY, a);
+                    widget.extractRenderState(graphics);
                     x += widget.getWidth() + GAP;
                 }
                 if (help != null && mouseX >= getContentX() && mouseX < getContentX() + LABEL_WIDTH && mouseY >= y && mouseY < y + 20) {
@@ -586,7 +588,7 @@ abstract class DataScreen extends Screen {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 String name = font.plainSubstrByWidth(option.name(), getContentWidth());
                 graphics.text(font, name, getContentX(), getContentY() + 1, hovered ? 0xFFFFFF55 : 0xFFFFFFFF);
             }

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -208,7 +208,7 @@ public final class MobNetwork {
 
     private static void handleRequest(Request request, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) return;
-        if (!Commands.LEVEL_GAMEMASTERS.check(player.permissions())) {
+        if (!player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
             context.reply(new Result(request.spawns(), request.entity(), Status.NO_PERMISSION.ordinal(), List.of(), List.of(), Map.of()));
             return;
         }

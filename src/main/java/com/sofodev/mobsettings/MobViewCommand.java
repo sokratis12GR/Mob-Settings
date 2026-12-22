@@ -4,7 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -82,7 +82,7 @@ public final class MobViewCommand {
     static void handleEdit(MobNetwork.ViewEdit edit, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) return;
         String error = !MSConfig.EXPERIMENTAL_INSPECT_SCREEN.get() ? "The inspect screen is turned off on this server."
-                : !Commands.LEVEL_GAMEMASTERS.check(player.permissions()) ? "Only operators can edit mobs." : null;
+                : !player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) ? "Only operators can edit mobs." : null;
         if (error != null) {
             context.reply(new MobNetwork.ViewEditResult(edit.apply(), false, error, edit.index(), edit.line()));
             return;

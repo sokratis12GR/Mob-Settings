@@ -3,7 +3,7 @@ package com.sofodev.mobsettings;
 import com.sofodev.mobsettings.client.MobSettingsConfigScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.AlertScreen;
-import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
@@ -28,6 +28,6 @@ public final class MobSettingsClient {
     private static boolean remoteNonOp() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.player != null && minecraft.getSingleplayerServer() == null
-                && !Commands.LEVEL_GAMEMASTERS.check(minecraft.player.permissions());
+                && !minecraft.player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 }

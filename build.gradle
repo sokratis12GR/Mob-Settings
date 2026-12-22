@@ -77,7 +77,7 @@ repositories {
 }
 
 dependencies {
-    implementation "curse.maven:thedragonlib-248055:9950607"
+    implementation "curse.maven:thedragonlib-248055:10516997"
 }
 
 tasks.named('processResources', ProcessResources).configure {

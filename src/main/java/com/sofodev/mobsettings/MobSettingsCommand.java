@@ -4,6 +4,9 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -24,8 +27,12 @@ public final class MobSettingsCommand {
                 .then(Commands.literal("discord").executes(MobSettingsCommand::discord)));
     }
 
+    /** Requirement for operator subcommand nodes; 26.4 only accepts a PermissionProviderCheck in {@code requires}. */
+    static final PermissionProviderCheck<CommandSourceStack> OP =
+            Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
+
     static boolean isOp(CommandSourceStack source) {
-        return Commands.LEVEL_GAMEMASTERS.check(source.permissions());
+        return source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 
     private static int help(CommandContext<CommandSourceStack> context) {

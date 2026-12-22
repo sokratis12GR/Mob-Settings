@@ -49,18 +49,18 @@ public final class MobInspectCommand {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal(MobSettings.MODID)
                 .then(Commands.literal("inspect")
-                        .requires(MobSettingsCommand::isOp)
+                        .requires(MobSettingsCommand.OP)
                         .executes(c -> inspect(c.getSource(), lookedAt(c.getSource()), false))
                         .then(Commands.literal("chat")
                                 .executes(c -> inspect(c.getSource(), lookedAt(c.getSource()), true))
                                 .then(Commands.literal("type")
-                                        .then(Commands.argument("entity", ResourceArgument.resource(event.getBuildContext(), Registries.ENTITY_TYPE))
+                                        .then(Commands.argument("entity", ResourceArgument.resource(Registries.ENTITY_TYPE))
                                                 .executes(c -> inspectType(c.getSource(),
                                                         ResourceArgument.getResource(c, "entity", Registries.ENTITY_TYPE).value(), true))))
                                 .then(Commands.argument("target", EntityArgument.entity())
                                         .executes(c -> inspect(c.getSource(), EntityArgument.getEntity(c, "target"), true))))
                         .then(Commands.literal("type")
-                                .then(Commands.argument("entity", ResourceArgument.resource(event.getBuildContext(), Registries.ENTITY_TYPE))
+                                .then(Commands.argument("entity", ResourceArgument.resource(Registries.ENTITY_TYPE))
                                         .executes(c -> inspectType(c.getSource(),
                                                 ResourceArgument.getResource(c, "entity", Registries.ENTITY_TYPE).value(), false))))
                         .then(Commands.argument("target", EntityArgument.entity())

@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -76,7 +76,7 @@ final class LookupPicker implements EntryPicker {
     @Override
     public boolean isAvailable() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.player == null || Commands.LEVEL_GAMEMASTERS.check(minecraft.player.permissions());
+        return minecraft.player == null || minecraft.player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 
     @Override

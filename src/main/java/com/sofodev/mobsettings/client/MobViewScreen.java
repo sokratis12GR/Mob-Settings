@@ -10,14 +10,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -626,8 +629,9 @@ final class MobViewScreen extends Screen {
     // ---- Rendering ----
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
         graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
         Component sub = Component.literal(data.entity() + (data.live() ? " · live mob" : " · spawn data") + " · " + data.dimension());
         graphics.centeredText(font, sub.copy().withStyle(ChatFormatting.GRAY), width / 2, 22, 0xFFFFFFFF);
@@ -659,13 +663,29 @@ final class MobViewScreen extends Screen {
             int scale = (int) Math.max(4, Math.min(70, boxH * 0.62F / Math.max(size, 0.3F)));
             // Look at the mouse only while it's over the preview; otherwise face forward.
             boolean inside = mouseX >= boxX && mouseX < boxX + boxW && mouseY >= boxY && mouseY < boxY + boxH;
-            float lookX = inside ? mouseX : boxX + boxW / 2F;
-            float lookY = inside ? mouseY : boxY + boxH / 2F - preview.getBbHeight() * scale / 2F;
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, boxX, boxY, boxX + boxW, boxY + boxH, scale, 0.0625F,
-                    lookX, lookY, preview);
+            if (inside) {
+                EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, boxX, boxY, boxX + boxW, boxY + boxH, scale, 0.0625F, preview);
+            } else {
+                EntityPortraitWidget.renderEntityInInventoryFollowsAngle(graphics, boxX, boxY, boxX + boxW, boxY + boxH, scale, 0.0625F,
+                        0F, 0F, previewState(preview));
+            }
         } else if (version.error != null) {
             graphics.textWithWordWrap(font, version.error, boxX + 6, boxY + boxH / 2 - 10, boxW - 12, 0xFFFF6B6B);
         }
+    }
+
+    /** Same render state setup as vanilla's private EntityPortraitWidget.extractRenderState, so the preview can face forward. */
+    private static EntityRenderState previewState(LivingEntity entity) {
+        EntityRenderState state = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity).createRenderState(entity, 1.0F);
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
+        if (state instanceof LivingEntityRenderState living) {
+            living.boundingBoxWidth /= living.scale;
+            living.boundingBoxHeight /= living.scale;
+            living.eyeHeight /= living.scale;
+            living.scale = 1.0F;
+        }
+        return state;
     }
 
     /** A slot drawn like an inventory slot: dark top-left edge, light bottom-right edge. */
@@ -679,7 +699,7 @@ final class MobViewScreen extends Screen {
             graphics.item(stack, x + 1, y + 1);
             graphics.itemDecorations(font, stack, x + 1, y + 1);
         } else if (EMPTY_ICONS.containsKey(box.slot)) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EMPTY_ICONS.get(box.slot), x + 1, y + 1, 16, 16);
+            graphics.blitSprite(GuiPipeline.TEXTURED, EMPTY_ICONS.get(box.slot), x + 1, y + 1, 16, 16);
         }
         if (box.slot == selected) graphics.outline(x - 1, y - 1, SLOT + 2, SLOT + 2, 0xFFFFFFFF);
         if (changed(box.slot)) graphics.fill(x + SLOT - 4, y + 1, x + SLOT - 1, y + 4, CHANGED);
@@ -692,7 +712,7 @@ final class MobViewScreen extends Screen {
         if (changed(selected)) name = name.copy().append(Component.literal("  ● changed").withStyle(ChatFormatting.GOLD));
         graphics.text(font, name, panelX, y + 2, 0xFFFFFFFF);
         Component item = stack.isEmpty() ? Component.literal("Empty").withStyle(ChatFormatting.DARK_GRAY) : stack.getHoverName();
-        graphics.text(font, font.substrByWidth(item, panelW).getString(), panelX, y + 13, stack.isEmpty() ? 0xFF777777 : 0xFFFFFFFF);
+        graphics.text(font, font.plainSubstrByWidth(item.getString(), panelW), panelX, y + 13, stack.isEmpty() ? 0xFF777777 : 0xFFFFFFFF);
         if (changed(selected)) {
             ItemStack old = original(selected);
             String was = "was: " + (old.isEmpty() ? "empty" : old.getHoverName().getString());

@@ -2,7 +2,7 @@ package com.sofodev.mobsettings;
 
 import static com.sofodev.mobsettings.CommandText.shortId;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
@@ -44,21 +44,21 @@ public final class MobSpawnsCommand {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal(MobSettings.MODID)
                 .then(Commands.literal("spawns")
-                        .requires(MobSettingsCommand::isOp)
+                        .requires(MobSettingsCommand.OP)
                         .then(Commands.literal("here").executes(MobSpawnsCommand::here))
-                        .then(Commands.argument("entity", ResourceArgument.resource(event.getBuildContext(), Registries.ENTITY_TYPE))
+                        .then(Commands.argument("entity", ResourceArgument.resource(Registries.ENTITY_TYPE))
                                 .executes(c -> entity(c, List.of(c.getSource().getLevel()), c.getSource().getLevel().dimension().identifier().toString(), 1))
                                 .then(Commands.literal("all")
                                         .executes(c -> entity(c, levels(c.getSource()), "all", 1))
-                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                                .executes(c -> entity(c, levels(c.getSource()), "all", IntegerArgumentType.getInteger(c, "page")))))
+                                        .then(Commands.argument("page", IntegerArgument.integer(1))
+                                                .executes(c -> entity(c, levels(c.getSource()), "all", IntegerArgument.getInteger(c, "page")))))
                                 .then(Commands.argument("dimension", DimensionArgument.dimension())
                                         .executes(c -> dimension(c, 1))
-                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                                .executes(c -> dimension(c, IntegerArgumentType.getInteger(c, "page")))))))
+                                        .then(Commands.argument("page", IntegerArgument.integer(1))
+                                                .executes(c -> dimension(c, IntegerArgument.getInteger(c, "page")))))))
                 .then(Commands.literal("drops")
-                        .requires(MobSettingsCommand::isOp)
-                        .then(Commands.argument("entity", ResourceArgument.resource(event.getBuildContext(), Registries.ENTITY_TYPE))
+                        .requires(MobSettingsCommand.OP)
+                        .then(Commands.argument("entity", ResourceArgument.resource(Registries.ENTITY_TYPE))
                                 .executes(c -> drops(c, c.getSource().getLevel()))
                                 .then(Commands.argument("dimension", DimensionArgument.dimension())
                                         .executes(c -> drops(c, DimensionArgument.getDimension(c, "dimension")))))));
