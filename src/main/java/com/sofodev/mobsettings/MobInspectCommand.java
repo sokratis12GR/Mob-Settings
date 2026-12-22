@@ -37,7 +37,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code /mobsettings inspect [target]}: what Mob Settings sees for one mob — the one looked at, or a selector — and
+ * {@code /mobsettings inspect [target]}: what Mob Settings sees for one mob (the one looked at, or a selector) and
  * which rules apply to it. Ends with a button for the full NBT through {@code /data get entity}.
  */
 public final class MobInspectCommand {
